@@ -1,0 +1,642 @@
+Asking
+what is the current situation?
+which service contribute most to customer churn?
+what measures can be taken for improvement and at what cost?
+what will be the situation after improvement?
+Preparing and Processing the data
+We will perform ETL operations on the dataset.
+
+read the data
+the shape of the table
+the info
+the duplicates
+the data types
+the null values
+the numerical data and their details
+the categorical data and their details
+# Starting with the usual libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+# Read the data
+df = pd.read_csv('/kaggle/input/datasets/blastchar/telco-customer-churn/WA_Fn-UseC_-Telco-Customer-Churn.csv')
+# Check the first five entries to understand the data
+df.head()
+customerID	gender	SeniorCitizen	Partner	Dependents	tenure	PhoneService	MultipleLines	InternetService	OnlineSecurity	...	DeviceProtection	TechSupport	StreamingTV	StreamingMovies	Contract	PaperlessBilling	PaymentMethod	MonthlyCharges	TotalCharges	Churn
+0	7590-VHVEG	Female	0	Yes	No	1	No	No phone service	DSL	No	...	No	No	No	No	Month-to-month	Yes	Electronic check	29.85	29.85	No
+1	5575-GNVDE	Male	0	No	No	34	Yes	No	DSL	Yes	...	Yes	No	No	No	One year	No	Mailed check	56.95	1889.5	No
+2	3668-QPYBK	Male	0	No	No	2	Yes	No	DSL	Yes	...	No	No	No	No	Month-to-month	Yes	Mailed check	53.85	108.15	Yes
+3	7795-CFOCW	Male	0	No	No	45	No	No phone service	DSL	Yes	...	Yes	Yes	No	No	One year	No	Bank transfer (automatic)	42.30	1840.75	No
+4	9237-HQITU	Female	0	No	No	2	Yes	No	Fiber optic	No	...	No	No	No	No	Month-to-month	Yes	Electronic check	70.70	151.65	Yes
+5 rows × 21 columns
+
+# Shape of the table
+df.shape
+(7043, 21)
+# Info of the table
+df.info()
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 7043 entries, 0 to 7042
+Data columns (total 21 columns):
+ #   Column            Non-Null Count  Dtype  
+---  ------            --------------  -----  
+ 0   customerID        7043 non-null   object 
+ 1   gender            7043 non-null   object 
+ 2   SeniorCitizen     7043 non-null   int64  
+ 3   Partner           7043 non-null   object 
+ 4   Dependents        7043 non-null   object 
+ 5   tenure            7043 non-null   int64  
+ 6   PhoneService      7043 non-null   object 
+ 7   MultipleLines     7043 non-null   object 
+ 8   InternetService   7043 non-null   object 
+ 9   OnlineSecurity    7043 non-null   object 
+ 10  OnlineBackup      7043 non-null   object 
+ 11  DeviceProtection  7043 non-null   object 
+ 12  TechSupport       7043 non-null   object 
+ 13  StreamingTV       7043 non-null   object 
+ 14  StreamingMovies   7043 non-null   object 
+ 15  Contract          7043 non-null   object 
+ 16  PaperlessBilling  7043 non-null   object 
+ 17  PaymentMethod     7043 non-null   object 
+ 18  MonthlyCharges    7043 non-null   float64
+ 19  TotalCharges      7043 non-null   object 
+ 20  Churn             7043 non-null   object 
+dtypes: float64(1), int64(2), object(18)
+memory usage: 1.1+ MB
+From the info, we see that TotalCharges are showing as object instead of a float. We need to convert it into a float.
+
+# Convert all empty strings or spaces to NaN
+df_cleaned = df.replace(r'^\s*$', np.nan, regex=True)
+
+# Show everything that is missing
+print(df_cleaned.isnull().sum())
+customerID           0
+gender               0
+SeniorCitizen        0
+Partner              0
+Dependents           0
+tenure               0
+PhoneService         0
+MultipleLines        0
+InternetService      0
+OnlineSecurity       0
+OnlineBackup         0
+DeviceProtection     0
+TechSupport          0
+StreamingTV          0
+StreamingMovies      0
+Contract             0
+PaperlessBilling     0
+PaymentMethod        0
+MonthlyCharges       0
+TotalCharges        11
+Churn                0
+dtype: int64
+There are 11 rows with empty values for TotalCharges column
+
+# Replace the null values with NaN
+df.loc[df['TotalCharges']==' ','TotalCharges']=np.nan
+# Change the data type to float
+df['TotalCharges']=df['TotalCharges'].astype(float)
+# Fill the nan values with the mean of the column
+df.fillna({'TotalCharges': df['TotalCharges'].mean()},inplace=True)
+# Duplicates
+df.duplicated().sum()
+np.int64(0)
+# Drop the Customer ID
+df.drop(columns=['customerID'],inplace=True)
+# Let's check once again
+print(df.isnull().sum())
+gender              0
+SeniorCitizen       0
+Partner             0
+Dependents          0
+tenure              0
+PhoneService        0
+MultipleLines       0
+InternetService     0
+OnlineSecurity      0
+OnlineBackup        0
+DeviceProtection    0
+TechSupport         0
+StreamingTV         0
+StreamingMovies     0
+Contract            0
+PaperlessBilling    0
+PaymentMethod       0
+MonthlyCharges      0
+TotalCharges        0
+Churn               0
+dtype: int64
+df.info()
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 7043 entries, 0 to 7042
+Data columns (total 20 columns):
+ #   Column            Non-Null Count  Dtype  
+---  ------            --------------  -----  
+ 0   gender            7043 non-null   object 
+ 1   SeniorCitizen     7043 non-null   int64  
+ 2   Partner           7043 non-null   object 
+ 3   Dependents        7043 non-null   object 
+ 4   tenure            7043 non-null   int64  
+ 5   PhoneService      7043 non-null   object 
+ 6   MultipleLines     7043 non-null   object 
+ 7   InternetService   7043 non-null   object 
+ 8   OnlineSecurity    7043 non-null   object 
+ 9   OnlineBackup      7043 non-null   object 
+ 10  DeviceProtection  7043 non-null   object 
+ 11  TechSupport       7043 non-null   object 
+ 12  StreamingTV       7043 non-null   object 
+ 13  StreamingMovies   7043 non-null   object 
+ 14  Contract          7043 non-null   object 
+ 15  PaperlessBilling  7043 non-null   object 
+ 16  PaymentMethod     7043 non-null   object 
+ 17  MonthlyCharges    7043 non-null   float64
+ 18  TotalCharges      7043 non-null   float64
+ 19  Churn             7043 non-null   object 
+dtypes: float64(2), int64(2), object(16)
+memory usage: 1.1+ MB
+Analyze the data
+The data is clean, so we can continue with the analysis. Let's start from the numerical columns.
+
+# Numerical column details
+df.describe()
+SeniorCitizen	tenure	MonthlyCharges	TotalCharges
+count	7043.000000	7043.000000	7043.000000	7043.000000
+mean	0.162147	32.371149	64.761692	2283.300441
+std	0.368612	24.559481	30.090047	2265.000258
+min	0.000000	0.000000	18.250000	18.800000
+25%	0.000000	9.000000	35.500000	402.225000
+50%	0.000000	29.000000	70.350000	1400.550000
+75%	0.000000	55.000000	89.850000	3786.600000
+max	1.000000	72.000000	118.750000	8684.800000
+We can create a pearson heatmap to find correlations between numeric columns.
+
+sns.heatmap(df.corr(method='pearson',numeric_only=True),annot=True,cmap='Set3')
+plt.show()
+
+On the other hand, we have categorical columns (Except the customer ID column which is already dropped).
+
+# Categorical column details
+df.describe(include='object')
+gender	Partner	Dependents	PhoneService	MultipleLines	InternetService	OnlineSecurity	OnlineBackup	DeviceProtection	TechSupport	StreamingTV	StreamingMovies	Contract	PaperlessBilling	PaymentMethod	Churn
+count	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043	7043
+unique	2	2	2	2	3	3	3	3	3	3	3	3	3	2	4	2
+top	Male	No	No	Yes	No	Fiber optic	No	No	No	No	No	No	Month-to-month	Yes	Electronic check	No
+freq	3555	3641	4933	6361	3390	3096	3498	3088	3095	3473	2810	2785	3875	4171	2365	5174
+We can separate the numerical and categorical columns.
+
+numerical_cols = [col for col in df.columns if df[col].dtype != 'object']
+categorical_cols = [col for col in df.columns if df[col].dtype =='object']
+Lwt's check the unique values in the categorical columns.
+
+for col in categorical_cols:
+    unique_vals = df[col].unique()
+    print(f"{col}:")
+    print(f"  {unique_vals}")
+    print("-" * 30)
+gender:
+  ['Female' 'Male']
+------------------------------
+Partner:
+  ['Yes' 'No']
+------------------------------
+Dependents:
+  ['No' 'Yes']
+------------------------------
+PhoneService:
+  ['No' 'Yes']
+------------------------------
+MultipleLines:
+  ['No phone service' 'No' 'Yes']
+------------------------------
+InternetService:
+  ['DSL' 'Fiber optic' 'No']
+------------------------------
+OnlineSecurity:
+  ['No' 'Yes' 'No internet service']
+------------------------------
+OnlineBackup:
+  ['Yes' 'No' 'No internet service']
+------------------------------
+DeviceProtection:
+  ['No' 'Yes' 'No internet service']
+------------------------------
+TechSupport:
+  ['No' 'Yes' 'No internet service']
+------------------------------
+StreamingTV:
+  ['No' 'Yes' 'No internet service']
+------------------------------
+StreamingMovies:
+  ['No' 'Yes' 'No internet service']
+------------------------------
+Contract:
+  ['Month-to-month' 'One year' 'Two year']
+------------------------------
+PaperlessBilling:
+  ['Yes' 'No']
+------------------------------
+PaymentMethod:
+  ['Electronic check' 'Mailed check' 'Bank transfer (automatic)'
+ 'Credit card (automatic)']
+------------------------------
+Churn:
+  ['No' 'Yes']
+------------------------------
+we shall change all the categorical columns into numerics.
+
+df_numeric = pd.get_dummies(df[categorical_cols], drop_first=True)
+This way, we can create another heatmap for the categorical columns.
+
+sns.heatmap(df_numeric.corr(method='pearson'),cmap='Set1')
+plt.show()
+
+fig , ax = plt.subplots(5,3,figsize=(15,25))
+axes = ax.flatten()
+
+sns.countplot(data=df,x='gender',hue='Churn',ax=ax[0,0])
+ax[0,0].set_title('Gender With Churn')
+
+sns.countplot(data=df,x='Partner',hue='Churn',ax=ax[0,1])
+ax[0,1].set_title('Partner With Churn')
+
+sns.countplot(data=df,x='Dependents',hue='Churn',ax=ax[0,2])
+ax[0,2].set_title('Dependents With Churn')
+
+sns.countplot(data=df,x='SeniorCitizen',hue='Churn',ax=ax[1,0])
+ax[1,0].set_title('SeniorCitizen With Churn')
+
+
+sns.countplot(data=df,x='Contract',hue='Churn',ax=ax[1,2])
+ax[1,2].set_title('Contract With Churn')
+
+sns.countplot(data=df,x='PaperlessBilling',hue='Churn',ax=ax[2,0])
+ax[2,0].set_title('PaperlessBilling With Churn')
+
+sns.countplot(data=df,x='PaymentMethod',hue='Churn',ax=ax[2,1])
+ax[2,1].set_title('PaymentMethod With Churn')
+ax[2,1].tick_params(axis='x', rotation=45)
+
+sns.countplot(data=df,x='PhoneService',hue='Churn',ax=ax[2,2])
+ax[2,2].set_title('PhoneService With Churn')
+
+sns.countplot(data=df,x='InternetService',hue='Churn',ax=ax[3,1])
+ax[3,1].set_title('InternetService With Churn')
+
+sns.countplot(data=df,x='OnlineSecurity',hue='Churn',ax=ax[3,2])
+ax[3,2].set_title('OnlineSecurity With Churn')
+
+sns.countplot(data=df,x='TechSupport',hue='Churn',ax=ax[3,0])
+ax[3,0].set_title('TechSupport With Churn')
+
+
+sns.countplot(data=df,x='StreamingTV',hue='Churn',ax=ax[4,0])
+ax[4,0].set_title('StreamingTV With Churn')
+
+sns.countplot(data=df,x='StreamingMovies',hue='Churn',ax=ax[1,1])
+ax[1,1].set_title('StreamingMovies With Churn')
+
+axes[-1].set_axis_off()
+axes[-2].set_axis_off()
+
+plt.tight_layout()
+plt.show()
+
+Let's dive deeper to understand which services effect the customer churn most.
+
+for service in categorical_cols:
+    if service == 'Churn':
+        continue
+        
+    summary = df.groupby(service)['Churn'].apply(lambda x: (x == 'Yes').mean())
+    
+    print(f"\n--- {service} (Churn Rate) ---")
+    print(summary.sort_values(ascending=False))
+    print("-" * 30)
+--- gender (Churn Rate) ---
+gender
+Female    0.269209
+Male      0.261603
+Name: Churn, dtype: float64
+------------------------------
+
+--- Partner (Churn Rate) ---
+Partner
+No     0.329580
+Yes    0.196649
+Name: Churn, dtype: float64
+------------------------------
+
+--- Dependents (Churn Rate) ---
+Dependents
+No     0.312791
+Yes    0.154502
+Name: Churn, dtype: float64
+------------------------------
+
+--- PhoneService (Churn Rate) ---
+PhoneService
+Yes    0.267096
+No     0.249267
+Name: Churn, dtype: float64
+------------------------------
+
+--- MultipleLines (Churn Rate) ---
+MultipleLines
+Yes                 0.286099
+No                  0.250442
+No phone service    0.249267
+Name: Churn, dtype: float64
+------------------------------
+
+--- InternetService (Churn Rate) ---
+InternetService
+Fiber optic    0.418928
+DSL            0.189591
+No             0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- OnlineSecurity (Churn Rate) ---
+OnlineSecurity
+No                     0.417667
+Yes                    0.146112
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- OnlineBackup (Churn Rate) ---
+OnlineBackup
+No                     0.399288
+Yes                    0.215315
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- DeviceProtection (Churn Rate) ---
+DeviceProtection
+No                     0.391276
+Yes                    0.225021
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- TechSupport (Churn Rate) ---
+TechSupport
+No                     0.416355
+Yes                    0.151663
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- StreamingTV (Churn Rate) ---
+StreamingTV
+No                     0.335231
+Yes                    0.300702
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- StreamingMovies (Churn Rate) ---
+StreamingMovies
+No                     0.336804
+Yes                    0.299414
+No internet service    0.074050
+Name: Churn, dtype: float64
+------------------------------
+
+--- Contract (Churn Rate) ---
+Contract
+Month-to-month    0.427097
+One year          0.112695
+Two year          0.028319
+Name: Churn, dtype: float64
+------------------------------
+
+--- PaperlessBilling (Churn Rate) ---
+PaperlessBilling
+Yes    0.335651
+No     0.163301
+Name: Churn, dtype: float64
+------------------------------
+
+--- PaymentMethod (Churn Rate) ---
+PaymentMethod
+Electronic check             0.452854
+Mailed check                 0.191067
+Bank transfer (automatic)    0.167098
+Credit card (automatic)      0.152431
+Name: Churn, dtype: float64
+------------------------------
+# We need scipy for statistical operations 
+import scipy.stats as stats
+Here, we have no idea of the population standard deviation. So we need a function to calculate the lower and upper limits of the sample using two tailed t-test based on confidence level. This way, we can calculate the results for 90%, 95%, and 99% from one function.
+
+def calc_revenue_risk_ci(confidence, n):
+    '''Calculate the margin of error from the confidence interval and mean monthly charge of a churner
+    Following the two-tail t distribution
+    
+    probability = (1 + confidence) / 2
+    degree of freedom = n - 1
+    mrr_churn_std = The standard deviation of the MRR values in sample
+    critical value = stats.t.ppf(probability, degree of freedom)
+    standard error = (mrr_churn_std / np.sqrt(n))
+    Margin of Error = Critical Value (t) × Standard Error (SE)
+    
+    input: confidence interval
+    output: lower bound and upper bound of the decision
+    '''
+    probability = (1 + confidence) / 2
+    degree_of_freedom = n - 1
+    critical_value = stats.t.ppf(probability, degree_of_freedom)
+    standard_error = (mrr_churn_std / np.sqrt(n))
+    margin_of_error = critical_value * standard_error
+    lower_bound_mrr = mrr_churn_mean - margin_of_error
+    upper_bound_mrr = mrr_churn_mean + margin_of_error
+    # Total Risk = Mean Charge * Number of Churners
+    return lower_bound_mrr * n, upper_bound_mrr * n
+# Current churn rate
+total_customers = len(df)
+churned_customers = df[df['Churn'] == 'Yes']
+current_churn_rate = len(churned_customers) / total_customers
+
+# Current monthly recurring revenue
+total_mrr = df['MonthlyCharges'].sum()
+mrr_at_risk_actual = churned_customers['MonthlyCharges'].sum()
+
+print(f"Current Churn Rate: {current_churn_rate:.2%}")
+print(f"Total Monthly Recurring Revenue (MRR): ${total_mrr:,.2f}")
+print(f"Actual MRR Lost to Churn: ${mrr_at_risk_actual:,.2f}")
+print(f"Percent of MRR Lost to churn: {mrr_at_risk_actual/total_mrr:,.2%}")
+Current Churn Rate: 26.54%
+Total Monthly Recurring Revenue (MRR): $456,116.60
+Actual MRR Lost to Churn: $139,130.85
+Percent of MRR Lost to churn: 30.50%
+Thus we understand the current situation, where the churn rate seems to be 26.54% and the percent of total MRR lost to churn is 30.50% which is equivalent to $139,130.85. Next, we want to calculate the accuracy of the estimates at different confidence intervals.
+
+# We calculate the mean, standard deviation and the sample size
+mrr_churn_mean = churned_customers['MonthlyCharges'].mean()
+mrr_churn_std = churned_customers['MonthlyCharges'].std()
+n = len(churned_customers)
+
+# We'll use our function now
+risk_99_low, risk_99_high = calc_revenue_risk_ci(0.99, n) # 1% Significance
+risk_95_low, risk_95_high = calc_revenue_risk_ci(0.95, n) # 5% Significance
+risk_90_low, risk_90_high = calc_revenue_risk_ci(0.90, n) # 10% Significance
+
+print(f"\nMRR Risk (1% Significance level / 99% CI): ${risk_99_low:,.2f} to ${risk_99_high:,.2f}")
+print(f"MRR Risk (5% Significance level / 95% CI): ${risk_95_low:,.2f} to ${risk_95_high:,.2f}")
+print(f"MRR Risk (10% Significance level / 90% CI): ${risk_90_low:,.2f} to ${risk_90_high:,.2f}")
+MRR Risk (1% Significance level / 99% CI): $136,381.28 to $141,880.42
+MRR Risk (5% Significance level / 95% CI): $137,039.47 to $141,222.23
+MRR Risk (10% Significance level / 90% CI): $137,375.97 to $140,885.73
+I, as the marketing executive want to propose a 15% discount to all products and services for one year, to improve the customer retention. For that, we want the average cost of losing a customer as well as the cost of retention.
+
+avg_monthly_charge = df['MonthlyCharges'].mean()
+avg_tenure = df['tenure'].mean()
+
+# Cost of Losing (LTV)
+cost_of_loss = avg_monthly_charge * avg_tenure 
+
+# Cost of Retaining (15% discount for 1 year + $10 admin cost)
+retention_discount = 0.15
+cost_of_retention = (avg_monthly_charge * retention_discount * 12) + 10
+
+print(f"\nCost Analysis:")
+print(f"Avg Revenue Lost per Churned Customer (LTV): ${cost_of_loss:,.2f}")
+print(f"Cost to Retain per Customer: ${cost_of_retention:,.2f}")
+print(f"Savings per retained Customer: ${cost_of_loss - cost_of_retention:,.2f}")
+Cost Analysis:
+Avg Revenue Lost per Churned Customer (LTV): $2,096.41
+Cost to Retain per Customer: $126.57
+Savings per retained Customer: $1,969.84
+However, this is an unfair comparison as we can't compare Total Lifetime Revenue against a 1-Year Retention Cost. For this, we want to compare based on the expected lifetime.
+
+# Example, if churn rate is 5% (0.05), expected life is 20 months
+expected_lifetime_months = 1 / current_churn_rate 
+
+# Expected LTV (Future revenue we expect to lose if they leave)
+expected_ltv = avg_monthly_charge * expected_lifetime_months
+
+# 3. Cost of Retention 
+retention_discount = 0.15
+# Cost of giving the discount 12 months
+cost_of_retention = (avg_monthly_charge * retention_discount * 12) + 10
+
+print(f"Expected LTV (Future Revenue Risk): ${expected_ltv:,.2f}")
+print(f"Cost to Retain (1-year offer): ${cost_of_retention:,.2f}")
+print(f"ROI of Retention: ${expected_ltv - cost_of_retention:,.2f}")
+Expected LTV (Future Revenue Risk): $244.04
+Cost to Retain (1-year offer): $126.57
+ROI of Retention: $117.47
+However, sometimes the discount will not help in customer retention. Let's assume that the effectiveness of the discounted price is 25% to 35%.
+
+retention_effectiveness = 0.25 
+
+# 1. New Churn Rate
+new_churned_count = len(churned_customers) * (1 - retention_effectiveness)
+new_churn_rate = new_churned_count / total_customers
+
+# 2. Revenue Impact
+# Customers saved
+customers_saved = len(churned_customers) * retention_effectiveness
+# Revenue recovered (LTV of saved customers - Cost to save them)
+net_gain = customers_saved * (expected_ltv - cost_of_retention)
+
+print(f"--- POST-INTERVENTION PROJECTION ---")
+print(f"Projected Churn Rate: {new_churn_rate:.2%}")
+print(f"Churn Reduction (Absolute): {(current_churn_rate - new_churn_rate):.2%}")
+print(f"Total Customers Retained: {int(customers_saved)}")
+print(f"Projected Net Profit from Campaign: ${net_gain:,.2f}")
+--- POST-INTERVENTION PROJECTION ---
+Projected Churn Rate: 19.90%
+Churn Reduction (Absolute): 6.63%
+Total Customers Retained: 467
+Projected Net Profit from Campaign: $54,888.83
+Sharing the insights
+From the analysis we found the answers to the questions we were asking.
+
+The current customer churn rate stands at 26.54%. This means that we are able to retain only 73.46% of our customers.
+The total monthly recurring revenue (MRR) is 456,116.60, out of which 139,130.85 is lost to churn which is 30.5% of the total MRR.
+With 95% confidence, our monthly revenue loss fluctuates between 137,039 and 141,222.
+There are a few services which directly contributes to the customer churning.
+
+The Fiber optics internet service is churning 41.89% of the customers.
+The lack of online security service is churning 41.77% of the customers.
+The lack of online backup service is churning 39.93% of the customers.
+The lack of device protection service is churning 39.13% of the customers.
+The lack of technical support service is churning 41.64% of the customers.
+42.71% of the customers using month-to-month service is churning.
+45.29% of the customers who are churning are using electronic checks as payment method.
+These insights could mean that the customers are possibly dissatisfied with the price-to-performance or reliability of the services.
+
+Actions to take
+Migrate Month-to-Month Users using 15% discount to move customers into 1-year contracts.
+Conduct a Fiber Optic Audit. If the churn is due to service quality, a discount is only a temporary fix.
+Offer technical Support, online backup, device protection and online security for free for 6 months to Fiber Optic users.
+Offer a one-time credit to electronic check users in order to switch to Credit Card or Bank Transfer.
+# we assume that "Effectiveness" represents the percentage of customers who were going to churn but are saved by the specific program
+def simulate_recommendation(target_mask, effectiveness, cost_per_user):
+    # target group
+    target_group = df[target_mask]
+    churners_in_target = target_group[target_group['Churn'] == 'Yes']
+
+    total_cost = len(target_group) * cost_per_user
+    
+    saved_customers = len(churners_in_target) * effectiveness
+    
+    # new churn rate
+    new_total_churned = (total_customers * current_churn_rate) - saved_customers
+    impacted_churn_rate = new_total_churned / total_customers
+    
+    # financial recovery (LTV of saved - cost of program)
+    revenue_recovered = saved_customers * expected_ltv
+    net_profit = revenue_recovered - total_cost
+    
+    return impacted_churn_rate, total_cost, net_profit, int(saved_customers)
+# Recommendation 1
+# Target: Month-to-month contract holders
+# Cost: 15% discount on monthly bill for 1 year + $10 admin
+m2m_mask = (df['Contract'] == 'Month-to-month')
+cost_r1 = (avg_monthly_charge * 0.15 * 12) + 10
+cr1, cost1, profit1, saved1 = simulate_recommendation(m2m_mask, 0.30, cost_r1)
+# Recommendation 2
+# Target: Fiber Optic users
+# Cost: Assume $50/user investment in technician visits/infrastructure
+fiber_mask = (df['InternetService'] == 'Fiber optic')
+cr2, cost2, profit2, saved2 = simulate_recommendation(fiber_mask, 0.20, 50.00)
+# Recommendation 3
+# Target: Users with no Tech Support
+# Cost: Assume $2/month marginal cost to provide service for 6 months
+no_support_mask = (df['TechSupport'] == 'No')
+cr3, cost3, profit3, saved3 = simulate_recommendation(no_support_mask, 0.25, 12.00)
+# Recommendation 4
+# Target: Electronic Check users
+# Cost: One-time $20 account credit to switch
+echeck_mask = (df['PaymentMethod'] == 'Electronic check')
+cr4, cost4, profit4, saved4 = simulate_recommendation(echeck_mask, 0.15, 20.00)
+results = pd.DataFrame({
+    'Recommendation': ['M2M Migration', 'Fiber Optic Audit', 'Support Bundling', 'Auto-Payment'],
+    'Implementation Cost': [cost1, cost2, cost3, cost4],
+    'New Churn Rate': [cr1, cr2, cr3, cr4],
+    'Customers Saved': [saved1, saved2, saved3, saved4],
+    'Net Financial Impact': [profit1, profit2, profit3, profit4]
+})
+
+print(results.to_string(index=False, formatters={
+    'Implementation Cost': '${:,.2f}'.format,
+    'New Churn Rate': '{:.2%}'.format,
+    'Net Financial Impact': '${:,.2f}'.format
+}))
+   Recommendation Implementation Cost New Churn Rate  Customers Saved Net Financial Impact
+    M2M Migration         $490,462.80         19.49%              496         $-369,295.39
+Fiber Optic Audit         $154,800.00         22.85%              259          $-91,495.21
+ Support Bundling          $41,676.00         21.40%              361           $46,545.59
+     Auto-Payment          $47,300.00         24.26%              160           $-8,094.47
+Conclusion
+Best for Churn Reduction is M2M Migration. This has the most significant impact on the raw Churn Rate because it attacks the largest pool of churners. However, it is the most expensive solution.
+Best for ROI is support bundling services. Offering free Tech Support and bundling the security services is the most cost-effective recommendation. The marginal cost to the company is low, but the effect it adds to the customer experience is high.
+Highest Priority recommendation is Fiber Optic Audit. Even though the cost is higher per user, saving a Fiber Optic customer is vital because they generally have higher monthly bills than DSL users.
+The easiest win is the Auto-Payment setup. This is a simple one-time marketing expense ($20 credit) that removes the friction of manual monthly payments, which we know leads to a higher churn.
